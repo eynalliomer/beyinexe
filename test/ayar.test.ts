@@ -1,0 +1,39 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
+import { ayarOku, AyarHatasi, AYAR_YOLU } from "../src/kasa/ayar.ts";
+import { sahteKasaKur, ORNEK_AYAR } from "./yardimci/sahte-kasa.ts";
+
+test("geçerli ayar okunur, yazılabilir", (t) => {
+  const k = sahteKasaKur(); t.after(k.temizle);
+  const s = ayarOku(k.kok);
+  assert.equal(s.ayar.roller.kararlar, "kararlar");
+  assert.equal(s.yalnizOku, false);
+});
+test("yeni şema sürümü yalnız okuma kipine düşer", (t) => {
+  const k = sahteKasaKur({ ...ORNEK_AYAR, sema: 99 }); t.after(k.temizle);
+  assert.equal(ayarOku(k.kok).yalnizOku, true);
+});
+test("mutlak yol reddedilir", (t) => {
+  const k = sahteKasaKur({ ...ORNEK_AYAR, roller: { ...ORNEK_AYAR.roller, hafiza: "/etc/passwd" } }); t.after(k.temizle);
+  assert.throws(() => ayarOku(k.kok), AyarHatasi);
+});
+test("kasadan çıkan yol reddedilir", (t) => {
+  const k = sahteKasaKur({ ...ORNEK_AYAR, yasak: { ...ORNEK_AYAR.yasak, silinemez: ["../dis"] } }); t.after(k.temizle);
+  assert.throws(() => ayarOku(k.kok), AyarHatasi);
+});
+test("Windows sürücü yolu reddedilir", (t) => {
+  const k = sahteKasaKur({ ...ORNEK_AYAR, roller: { ...ORNEK_AYAR.roller, ham: "D:\\kasa\\ham" } }); t.after(k.temizle);
+  assert.throws(() => ayarOku(k.kok), AyarHatasi);
+});
+test("ayar dosyası yoksa anlaşılır hata", (t) => {
+  const k = sahteKasaKur(); t.after(k.temizle);
+  rmSync(join(k.kok, AYAR_YOLU));
+  assert.throws(() => ayarOku(k.kok), /ayar okunamadı/);
+});
+
+test("geçersiz saat dilimi reddedilir", (t) => {
+  const k = sahteKasaKur({ ...ORNEK_AYAR, saatDilimi: "Mars/Olympus" }); t.after(k.temizle);
+  assert.throws(() => ayarOku(k.kok), /saatDilimi geçersiz/);
+});

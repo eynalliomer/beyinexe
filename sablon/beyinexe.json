@@ -1,0 +1,16 @@
+{
+  "sema": 1,
+  "roller": {
+    "hafiza": "hafiza.md",
+    "kararlar": "kararlar",
+    "projeler": "projeler",
+    "oturumlar": "oturumlar",
+    "ham": "ham"
+  },
+  "yasak": {
+    "yazilamaz": ["kisisel"],
+    "yalnizEkleme": ["kararlar"],
+    "silinemez": ["ham"]
+  },
+  "repolar": {}
+}
