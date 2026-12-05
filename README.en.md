@@ -47,7 +47,7 @@ your vault (Markdown + git) ◄── beyinexe: record + decision (one commit ea
 |---|---|---|
 | Claude Code (MCP + hooks) | ✅ | ✅ |
 | Codex (MCP + hooks) | ✅ | ✅ |
-| Cursor (MCP) | ✅ | ✅ |
+| Cursor / Grok Build (MCP) | ✅ | ✅ |
 | Hermes (MCP, manual setup) | ✅ | ✅ |
 | ChatGPT / Claude web chat | ❌ (cannot reach a local MCP server) | ❌ |
 

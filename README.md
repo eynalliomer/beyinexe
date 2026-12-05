@@ -46,7 +46,7 @@ kasan (Markdown + git) ◄── beyinexe: kayıt + karar (her biri ayrı commit
 |---|---|---|
 | Claude Code (MCP + kancalar) | ✅ | ✅ |
 | Codex (MCP + kancalar) | ✅ | ✅ |
-| Cursor (MCP) | ✅ | ✅ |
+| Cursor / Grok Build (MCP) | ✅ | ✅ |
 | Hermes (MCP, elle kayıt) | ✅ | ✅ |
 | ChatGPT / Claude web sohbeti | ❌ (yerel MCP sunucusuna erişemez) | ❌ |
 
