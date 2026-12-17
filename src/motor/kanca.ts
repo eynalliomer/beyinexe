@@ -4,8 +4,9 @@ import { ayarOku, AYAR_YOLU, type Ayar } from "../kasa/ayar.ts";
 import { gercekYol } from "../kasa/oku.ts";
 import { kayitYolu, type OturumKaydi } from "../kasa/oturum-kaydi.ts";
 import { golgeYolu } from "../koruma/golge.ts";
-import { oturumFarki } from "../git/fark.ts";
-import { kopyaBilgisi } from "../git/kopya.ts";
+import { oturumCommitMesajlari, oturumFarki } from "../git/fark.ts";
+import { motorDosyasiMi } from "./motor-dosyasi.ts";
+import { ayniRepoMu, kopyaBilgisi } from "../git/kopya.ts";
 import { esitle, arkaPlandaEsitle } from "../git/esitle.ts";
 import { baglamGetir } from "./baglam.ts";
 import { oturumuKapat } from "./kapanis.ts";
@@ -37,17 +38,31 @@ function kayitVarMi(kok: string, ayar: Ayar, d: OturumDurumu): boolean {
   return gercekYol(kok, yol) !== null || existsSync(golgeYolu(kok, yol));
 }
 
-function degisenler(d: OturumDurumu): string[] {
+function degisenler(kok: string, d: OturumDurumu, ayar: Ayar): string[] {
   try {
-    return oturumFarki(d.cwd, d.baslangicSha, new Date(d.baslangic)).filter((f) => !f.startsWith(".claude/") && !f.startsWith(".beyinexe/"));
+    const kasaIci = ayniRepoMu(d.cwd, kok);
+    return oturumFarki(d.cwd, d.baslangicSha, new Date(d.baslangic)).filter((f) => !motorDosyasiMi(f, ayar, kasaIci));
   } catch {
     return [];
+  }
+}
+
+/** "Commit'ler: a; b." cümlesi; commit yoksa ya da git okunamazsa boş. */
+function commitCumlesi(d: OturumDurumu): string {
+  try {
+    const m = oturumCommitMesajlari(d.cwd, d.baslangicSha);
+    if (!m.length) return "";
+    return ` Commit'ler: ${m.slice(0, 10).join("; ")}${m.length > 10 ? ` (+${m.length - 10})` : ""}.`;
+  } catch {
+    return "";
   }
 }
 
 /** Claude Code kancaları için tek giriş. Asla fırlatmaz; stdout'a yazılacak metni ya da null döner. */
 export function kancaCalistir(olay: string, g: KancaGirdisi, ortam: Ortam, istemci = "claude-code"): string | null {
   try {
+    // Etkileşimsiz görev yürütücüleri BEYINEXE_KAPALI=1 verir: paket yok, durum yok, taslak yok.
+    if (ortam.BEYINEXE_KAPALI === "1") return null;
     const cwd = g.cwd ?? process.cwd();
     const kok = kasaBul(ortam, cwd);
     if (!kok) return null;
@@ -73,8 +88,9 @@ export function kancaCalistir(olay: string, g: KancaGirdisi, ortam: Ortam, istem
     }
     const d = istemciOturumuylaBul(kok, g.session_id);
     if (!d) return null;
-    if (kayitVarMi(kok, ayarOku(kok).ayar, d)) return null;
-    const fark = degisenler(d);
+    const { ayar } = ayarOku(kok);
+    if (kayitVarMi(kok, ayar, d)) return null;
+    const fark = degisenler(kok, d, ayar);
 
     if (olay === "hatirlat") {
       const n = d.hatirlatma ?? 0;
@@ -90,7 +106,7 @@ export function kancaCalistir(olay: string, g: KancaGirdisi, ortam: Ortam, istem
     const liste = fark.slice(0, 20).join(", ") + (fark.length > 20 ? ` (+${fark.length - 20})` : "");
     oturumuKapat({
       kok, kimlik: d.kimlik, golge, kararlar: [], takilan: "", siradaki: "—",
-      yapilan: `Otomatik taslak: model oturum kaydı yazmadan oturum kapandı. Değişen dosyalar: ${liste}`,
+      yapilan: `Otomatik taslak: model oturum kaydı yazmadan oturum kapandı.${commitCumlesi(d)} Değişen dosyalar: ${liste}`,
     });
     return null;
   } catch (e) {

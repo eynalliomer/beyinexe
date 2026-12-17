@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ayarOku } from "../src/kasa/ayar.ts";
@@ -93,4 +93,70 @@ test("eşitleme açıkken oturum başında uzaktan çekilir", (t) => {
   g(join(dis, "b"), "add", "-A"); g(join(dis, "b"), "commit", "-q", "-m", "u"); g(join(dis, "b"), "push", "-q");
   kancaCalistir("oturum-basi", { session_id: "e1", cwd: k.kok }, {});
   assert.ok(existsSync(join(k.kok, "uzaktan.md")));
+});
+
+test("oturum-sonu: yalnız başka oturumların kayıtları değiştiyse taslak yazılmaz", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  ac(k.kok, k.kok);
+  mkdirSync(join(k.kok, "oturumlar/2026-12"), { recursive: true });
+  writeFileSync(join(k.kok, "oturumlar/2026-12/baska-oturum.md"), "başka oturumun kaydı\n");
+  assert.equal(kancaCalistir("oturum-sonu", { session_id: "claude-1", cwd: k.kok }, { BEYINEXE_GOLGE: "1" }), null);
+  assert.equal(existsSync(join(k.kok, GOLGE_DIZINI)), false);
+});
+test("hatirlat: başka oturumların kayıtları eşiğe sayılmaz", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  ac(k.kok, k.kok);
+  mkdirSync(join(k.kok, "oturumlar/2026-12"), { recursive: true });
+  for (let i = 0; i < HATIRLATMA_ESIGI; i++) writeFileSync(join(k.kok, `oturumlar/2026-12/baska-${i}.md`), "x\n");
+  assert.equal(kancaCalistir("hatirlat", { session_id: "claude-1", cwd: k.kok }, {}), null);
+});
+
+test("oturum kasa dışındaki bir repoda ise o reponun aynı adlı klasörü motor dosyası sayılmaz", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const repo = realpathSync.native(mkdtempSync(join(tmpdir(), "kod-")));
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  g(repo, "init", "-q", "-b", "main");
+  g(repo, "config", "user.email", "t@ornek.invalid"); g(repo, "config", "user.name", "t");
+  writeFileSync(join(repo, "README.md"), "kod\n");
+  g(repo, "add", "-A"); g(repo, "commit", "-q", "-m", "ilk");
+  const ortam = { BEYINEXE_KASA: k.kok, BEYINEXE_GOLGE: "1" };
+  kancaCalistir("oturum-basi", { session_id: "kod-1", cwd: repo }, ortam);
+  mkdirSync(join(repo, "oturumlar"));
+  writeFileSync(join(repo, "oturumlar/giris.ts"), "export {};\n");
+  kancaCalistir("oturum-sonu", { session_id: "kod-1", cwd: repo }, ortam);
+  const d = istemciOturumuylaBul(k.kok, "kod-1")!;
+  const yol = kayitYolu(ayarOku(k.kok).ayar, { kimlik: d.kimlik, baslangic: new Date(d.baslangic), makine: d.makine } as OturumKaydi);
+  assert.match(readFileSync(join(k.kok, GOLGE_DIZINI, yol), "utf8"), /Otomatik taslak: .*oturumlar\/giris\.ts/);
+});
+
+test("BEYINEXE_KAPALI=1: kanca sessiz kalır (paket, durum ve taslak yok)", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const kapali = { BEYINEXE_KAPALI: "1", BEYINEXE_GOLGE: "1" };
+  assert.equal(kancaCalistir("oturum-basi", { session_id: "k1", cwd: k.kok }, kapali), null);
+  assert.equal(istemciOturumuylaBul(k.kok, "k1"), null);
+  writeFileSync(join(k.kok, "hafiza.md"), "değişti\n");
+  assert.equal(kancaCalistir("oturum-sonu", { session_id: "k1", cwd: k.kok }, kapali), null);
+  assert.equal(existsSync(join(k.kok, GOLGE_DIZINI)), false);
+});
+test("BEYINEXE_KAPALI başka bir değerdeyse kanca normal çalışır", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const cikti = kancaCalistir("oturum-basi", { session_id: "k2", cwd: k.kok }, { BEYINEXE_KAPALI: "0" });
+  assert.match(JSON.parse(cikti!).hookSpecificOutput.additionalContext, /açılış paketi/);
+});
+
+test("oturum-sonu: taslak oturumdaki commit mesajlarını yazar, motorun kendi commit'lerini saymaz", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  ac(k.kok, k.kok);
+  writeFileSync(join(k.kok, "hafiza.md"), "değişti\n");
+  g(k.kok, "commit", "-q", "-a", "-m", "Faz A deneme commit");
+  writeFileSync(join(k.kok, "baska.md"), "motor yazdı\n");
+  g(k.kok, "add", "-A");
+  g(k.kok, "commit", "-q", "-m", "beyinexe: oturum kaydı (claude-code, genel)");
+  kancaCalistir("oturum-sonu", { session_id: "claude-1", cwd: k.kok }, { BEYINEXE_GOLGE: "1" });
+  const d = istemciOturumuylaBul(k.kok, "claude-1")!;
+  const yol = kayitYolu(ayarOku(k.kok).ayar, { kimlik: d.kimlik, baslangic: new Date(d.baslangic), makine: d.makine } as OturumKaydi);
+  const icerik = readFileSync(join(k.kok, GOLGE_DIZINI, yol), "utf8");
+  assert.match(icerik, /Commit'ler: Faz A deneme commit\./);
+  assert.doesNotMatch(icerik, /oturum kaydı \(claude-code/);
+  assert.match(icerik, /Otomatik taslak: .*hafiza\.md/);
 });

@@ -4,8 +4,10 @@ import { oturumKaydiIstegi, type OturumKarari, type OturumKaydi } from "../kasa/
 import type { YazmaBaglami } from "../kasa/yaz.ts";
 import { headSha, oturumFarki } from "../git/fark.ts";
 import { kayitliYaz } from "../git/kayitli-yazma.ts";
+import { ayniRepoMu } from "../git/kopya.ts";
 import { durumOku, durumYaz } from "./yerel-durum.ts";
 import { kararYaz } from "./karar.ts";
+import { motorDosyasiMi } from "./motor-dosyasi.ts";
 
 export interface KapanisIstegi {
   kok: string;
@@ -58,8 +60,9 @@ export function oturumuKapat(i: KapanisIstegi): KapanisSonucu {
 
   const metin = [i.yapilan, i.takilan, i.siradaki, ...i.kararlar.flatMap((k) => [k.karar, k.neden])]
     .join("\n").toLocaleLowerCase("tr");
+  const kasaIci = ayniRepoMu(d.cwd, i.kok);
   const anilmayanlar = fark
-    .filter((f) => !f.startsWith(".claude/") && !f.startsWith(".beyinexe/") && !f.startsWith(ayar.roller.oturumlar + "/"))
+    .filter((f) => !motorDosyasiMi(f, ayar, kasaIci))
     .filter((f) => {
       const ad = basename(f).replace(/\.[^.]+$/, "").toLocaleLowerCase("tr");
       return !metin.includes(ad) && !metin.includes(f.toLocaleLowerCase("tr"));
