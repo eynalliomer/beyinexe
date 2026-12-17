@@ -16,6 +16,15 @@ export function ortakGitDizini(dizin: string): string {
   return realpathSync(resolve(dizin, git(dizin, ["rev-parse", "--git-common-dir"])));
 }
 
+/** İki klasör aynı reponun kopyaları mı (ana kopya ya da worktree'leri)? Biri git değilse false. */
+export function ayniRepoMu(a: string, b: string): boolean {
+  try {
+    return ortakGitDizini(a) === ortakGitDizini(b);
+  } catch {
+    return false;
+  }
+}
+
 export function kopyaBilgisi(dizin: string): KopyaBilgisi | null {
   let ust: string;
   try {
