@@ -12,13 +12,16 @@ export interface GitKasa extends SahteKasa {
 
 export function gitKasaKur(worktree = false): GitKasa {
   const k = sahteKasaKur();
-  const kok = realpathSync(k.kok);
+  // .native: Windows'ta kısa 8.3 yolunu (RUNNER~1) git'in döndürdüğü uzun yola çevirir; diğer sistemlerde fark yok.
+  const kok = realpathSync.native(k.kok);
   writeFileSync(join(kok, ".gitignore"), "._*\n.claude/worktrees/\n.beyinexe/\n");
   mkdirSync(join(kok, ".bos-kancalar"));
   g(kok, "init", "-q", "-b", "main");
   g(kok, "config", "user.email", "test@ornek.invalid");
   g(kok, "config", "user.name", "test");
   g(kok, "config", "commit.gpgsign", "false");
+  // Testler bayt bayt LF bekler; Windows'ta genel core.autocrlf=true dosyaları CRLF ile geri yazar.
+  g(kok, "config", "core.autocrlf", "false");
   g(kok, "config", "core.hooksPath", join(kok, ".bos-kancalar"));
   g(kok, "add", "-A");
   g(kok, "commit", "-q", "-m", "ilk");
