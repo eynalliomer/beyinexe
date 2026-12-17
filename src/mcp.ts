@@ -14,7 +14,7 @@ type Sonuc = { content: Array<{ type: "text"; text: string }>; isError?: boolean
 const metin = (text: string, isError = false): Sonuc => ({ content: [{ type: "text", text }], ...(isError ? { isError } : {}) });
 
 export function sunucuKur(ortam: Ortam = process.env): McpServer {
-  const sunucu = new McpServer({ name: "beyinexe", version: "0.1.0" });
+  const sunucu = new McpServer({ name: "beyinexe", version: "0.2.0" });
   const kasa = (): string => {
     const kok = ortam.BEYINEXE_KASA;
     if (!kok || !existsSync(kok)) throw new Error("kasa bulunamadı: BEYINEXE_KASA ayarlı değil ya da kasa klasörüne erişilemiyor");
@@ -31,10 +31,10 @@ export function sunucuKur(ortam: Ortam = process.env): McpServer {
 
   sunucu.registerTool("oturumu_kapat", {
     title: "Oturum kaydı",
-    description: "İş bitince ya da büyük bir aşama sonunda çağır (tekrar çağrılabilir): ne yapıldı, kararlar ve nedenleri, nerede takıldı, sırada ne var.",
+    description: "İş bitince ya da büyük bir aşama sonunda çağır (tekrar çağrılabilir): ne yapıldı, kararlar ve nedenleri, nerede takıldı, sırada ne var. Yalnız kimlik ve siradaki zorunlu: yapilan boşsa commit'lerden özetlenir; yeniden çağrıda boş bırakılan alanlar korunur, kararlar birikir.",
     inputSchema: {
       kimlik: z.string().describe("baglam_getir'in verdiği oturum kimliği"),
-      yapilan: z.string(),
+      yapilan: z.string().default("").describe("Ne yapıldı; boşsa önceki özet korunur ya da commit'lerden üretilir"),
       kararlar: z.array(z.object({ karar: z.string(), neden: z.string(), kapsam: z.enum(["proje", "genel"]) })).default([]),
       takilan: z.string().default(""),
       siradaki: z.string(),

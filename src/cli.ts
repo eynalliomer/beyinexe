@@ -32,7 +32,7 @@ const KULLANIM = `kullanım: beyinexe <komut> [seçenekler]
   saglik                                                     ayar, kopya, gölge durumu
   golge-rapor                                                gölgedeki dosyalar (yeni → eski)
   geri-al     --sha <commit>                                 beyinexe commit'ini geri alır
-  kanca       oturum-basi|hatirlat|oturum-sonu [--istemci ad] istemci kancası (girdi stdin'den)
+  kanca       oturum-basi|hatirlat|dur|oturum-sonu [--istemci ad] istemci kancası (girdi stdin'den)
 ortak: --kasa <yol> (ya da BEYINEXE_KASA). Gölge (isteğe bağlı): BEYINEXE_GOLGE=1 ise yazmalar yalnız .beyinexe/golge/ altına gider.`;
 
 export function calistir(argv: string[], ortam: Ortam = process.env): CliSonucu {

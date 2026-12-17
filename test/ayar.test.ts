@@ -52,3 +52,11 @@ test("onBilgi: YAML'ı bozabilecek ya da boş değer reddedilir", (t) => {
     assert.throws(() => ayarOku(k.kok), AyarHatasi, JSON.stringify(onBilgi));
   }
 });
+test("otomatikCommitler: metin listesi kabul edilir, başka biçim reddedilir", (t) => {
+  const k = sahteKasaKur({ ...ORNEK_AYAR, otomatikCommitler: ["Eşitleme:", "yedek:"] }); t.after(k.temizle);
+  assert.deepEqual(ayarOku(k.kok).ayar.otomatikCommitler, ["Eşitleme:", "yedek:"]);
+  for (const otomatikCommitler of ["Eşitleme:", [5], [""], { a: 1 }]) {
+    const b = sahteKasaKur({ ...ORNEK_AYAR, otomatikCommitler }); t.after(b.temizle);
+    assert.throws(() => ayarOku(b.kok), AyarHatasi, JSON.stringify(otomatikCommitler));
+  }
+});

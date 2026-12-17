@@ -27,8 +27,10 @@ your vault (Markdown + git) ◄── beyinexe: record + decision (one commit ea
 ```
 
 - An **MCP server** exposes three tools: `baglam_getir` (get context), `oturumu_kapat` (close session), `karar_yaz` (record decision).
-- **Hooks** (Claude Code, Codex) deliver the packet automatically at session start, remind the assistant when many files
-  changed without a record, and leave a draft listing changed files if a session ends without a record.
+- **Hooks** (Claude Code, Codex) deliver the packet automatically at session start. When there is no record yet and
+  3 files changed or a commit was made, they stop the assistant **once** per session to have it write the record; if
+  work continues after the record, they remind it (without stopping) to update it. If a session still ends without a
+  record, they leave a draft listing its commits and changed files.
 - The project is detected from your working folder: a project folder in the vault, or a code repository you map in the settings.
 
 ## Safety rules (enforced in code)
@@ -120,6 +122,15 @@ beyin/
 `beyinexe.json`: map a code repository to a project with `"repolar": { "repo-folder-name": "project-name" }`; time zone with
 `"saatDilimi": "Europe/Berlin"` (defaults to the system's); sync with `"esitleme": true`. If your vault has its own
 front matter rules, set them for notes the engine writes with `"onBilgi": { "yazar": "claude", "oturumTuru": "conversation" }` (defaults: `beyinexe` / `oturum`).
+If your own script commits the vault automatically, list the subject prefixes of those commits with
+`"otomatikCommitler": ["backup:"]`: they are not counted as work commits and are not listed in drafts.
+
+For scripted, non-interactive runs of your assistant, set `BEYINEXE_KAPALI=1` in the environment: the hooks stay
+silent (no packet, no stop, no draft).
+
+**Updating:** `git pull` + `npm ci`, then run the installer again (`node bin/beyinexe.ts kur --kasa <your vault>`); it
+adds missing hooks (such as the `Stop` hook introduced in 0.2.0) without duplicating existing ones. Codex needs the
+hooks re-approved with `/hooks`.
 
 ## Commands
 
@@ -139,7 +150,8 @@ Normally the assistant does this through the MCP tools; by hand:
 - **Close:** `beyinexe kapat --kimlik 23f286ba1c1b --girdi record.json` (or `--girdi -` for stdin). JSON:
   `{"yapilan": "what was done", "kararlar": [{"karar": "…", "neden": "why", "kapsam": "proje"}], "takilan": "where stuck", "siradaki": "next"}`.
   Decisions go into the session record and also into decision files (project: `projeler/<name>/process/kararlar.md`,
-  general: `kararlar/`). Calling again with the same id updates the same record.
+  general: `kararlar/`). Only `siradaki` is required: an empty `yapilan` is summarised from commits and changed files.
+  Calling again with the same id updates the same record; fields you leave empty are kept and decisions accumulate.
 - **Single decision:** `beyinexe karar --karar "…" --neden "…" --kapsam proje|genel [--proje <name>]`.
 
 ## Uninstall

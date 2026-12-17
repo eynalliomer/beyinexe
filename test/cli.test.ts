@@ -71,6 +71,18 @@ test("kanca: --girdi ile SessionStart JSON'u; kasa yoksa boş çıktı, kod 0", 
   assert.deepEqual(calistir(["kanca", "oturum-basi", "--girdi", girdi], {}), { kod: 0, cikti: "" });
 });
 
+test("kanca dur: eşik aşılınca block JSON'u, ikinci çağrıda boş çıktı", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const girdi = join(mkdtempSync(join(tmpdir(), "girdi-")), "g.json");
+  writeFileSync(girdi, JSON.stringify({ session_id: "s-dur", cwd: k.kok }));
+  calistir(["kanca", "oturum-basi", "--girdi", girdi], {});
+  for (let i = 0; i < 3; i++) writeFileSync(join(k.kok, `yeni-${i}.md`), "x\n");
+  writeFileSync(girdi, JSON.stringify({ session_id: "s-dur", cwd: k.kok, hook_event_name: "Stop", stop_hook_active: false }));
+  const s = calistir(["kanca", "dur", "--girdi", girdi], {});
+  assert.equal(s.kod, 0);
+  assert.equal(JSON.parse(s.cikti).decision, "block");
+  assert.deepEqual(calistir(["kanca", "dur", "--girdi", girdi], {}), { kod: 0, cikti: "" });
+});
 test("kanca --istemci codex", (t) => {
   const k = gitKasaKur(); t.after(k.temizle);
   const girdi = join(mkdtempSync(join(tmpdir(), "girdi-")), "g.json");

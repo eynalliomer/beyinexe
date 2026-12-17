@@ -110,6 +110,7 @@ export function kur(s: KurSecenekleri): KurAdimi[] {
       kancalariEkle(d, !!s.guncelle, [
         ["SessionStart", { type: "command", command: kanca("oturum-basi", "claude-code"), timeout: 10 }, undefined],
         ["UserPromptSubmit", { type: "command", command: kanca("hatirlat", "claude-code"), timeout: 5 }, undefined],
+        ["Stop", { type: "command", command: kanca("dur", "claude-code"), timeout: 5 }, undefined],
         ["SessionEnd", { type: "command", command: kanca("oturum-sonu", "claude-code"), timeout: 5 }, undefined],
       ])));
   }
@@ -118,6 +119,7 @@ export function kur(s: KurSecenekleri): KurAdimi[] {
       kancalariEkle(d, !!s.guncelle, [
         ["SessionStart", { type: "command", command: kanca("oturum-basi", "codex"), timeout: 10 }, "startup|resume"],
         ["UserPromptSubmit", { type: "command", command: kanca("hatirlat", "codex"), timeout: 5 }, undefined],
+        ["Stop", { type: "command", command: kanca("dur", "codex"), timeout: 5 }, undefined],
         ["SessionEnd", { type: "command", command: kanca("oturum-sonu", "codex"), timeout: 3 }, undefined],
       ])));
     adimlar.push({ ne: "Codex kanca onayı", durum: "elle", ayrinti: "Codex güvenilmemiş kancayı çalıştırmaz: terminalde `codex` → `/hooks` (masaüstünde Ayarlar → Hooks) ile beyinexe kancalarına güven ver" });

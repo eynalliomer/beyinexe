@@ -54,3 +54,12 @@ test("bilinmeyen oturum hata olarak döner", async (t) => {
   assert.equal((r as { isError?: boolean }).isError, true);
   assert.match(yazi(r), /oturum bulunamadı/);
 });
+test("oturumu_kapat yalnız kimlik ve siradaki ile çağrılabilir", async (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const m = await bagla({ BEYINEXE_KASA: k.kok, BEYINEXE_GOLGE: "0" }); t.after(m.kapat);
+  const paket = yazi(await m.istemci.callTool({ name: "baglam_getir", arguments: { cwd: k.kok, istemci: "test" } }));
+  const kimlik = /oturum ([a-f0-9]{12})/.exec(paket)![1];
+  const r = await m.istemci.callTool({ name: "oturumu_kapat", arguments: { kimlik, siradaki: "devam" } });
+  assert.equal((r as { isError?: boolean }).isError, undefined);
+  assert.ok(JSON.parse(yazi(r)).sha);
+});

@@ -59,3 +59,35 @@ test("kapanıştaki kararlar karar dosyalarına da yazılır ve sonraki pakette 
   const sonraki = baglamGetir({ kok: k.kok, cwd: join(k.kok, "projeler/ornek"), istemci: "x", makine: "m" });
   assert.match(sonraki.paket, /Proje kararı A/);
 });
+
+test("yapilan boşsa commit'lerden ve değişen dosyalardan otomatik özet yazılır", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const b = baglamGetir({ kok: k.kok, cwd: k.kok, istemci: "x", makine: "m" });
+  writeFileSync(join(k.kok, "hafiza.md"), "değişti\n");
+  g(k.kok, "commit", "-q", "-am", "Hafıza düzenlendi");
+  const s = oturumuKapat({ kok: k.kok, kimlik: b.kimlik, yapilan: "", kararlar: [], takilan: "", siradaki: "devam", golge: false });
+  const icerik = readFileSync(join(k.kok, s.kayit), "utf8");
+  assert.match(icerik, /Otomatik özet.*Commit'ler: Hafıza düzenlendi\..*hafiza\.md/s);
+  assert.deepEqual(s.anilmayanlar, []);
+});
+test("ikinci kapanışta boş bırakılan alanlar önceki kayıttan korunur, kararlar birikir", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const b = baglamGetir({ kok: k.kok, cwd: join(k.kok, "projeler/ornek"), istemci: "x", makine: "m" });
+  oturumuKapat({
+    kok: k.kok, kimlik: b.kimlik, yapilan: "Elle yazılan özet", takilan: "bir engel", siradaki: "ilk adım", golge: false,
+    kararlar: [{ karar: "Karar A", neden: "n1", kapsam: "proje" }],
+  });
+  const s = oturumuKapat({
+    kok: k.kok, kimlik: b.kimlik, yapilan: "", takilan: "", siradaki: "ikinci adım", golge: false,
+    kararlar: [{ karar: "Karar B", neden: "n2", kapsam: "proje" }],
+  });
+  const icerik = readFileSync(join(k.kok, s.kayit), "utf8");
+  assert.match(icerik, /Elle yazılan özet/);
+  assert.match(icerik, /bir engel/);
+  assert.match(icerik, /ikinci adım/);
+  assert.doesNotMatch(icerik, /ilk adım/);
+  assert.match(icerik, /Karar A/);
+  assert.match(icerik, /Karar B/);
+  const kararlar = readFileSync(join(k.kok, "projeler/ornek/process/kararlar.md"), "utf8");
+  assert.equal(kararlar.match(/Karar A/g)?.length, 1);
+});
