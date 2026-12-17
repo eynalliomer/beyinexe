@@ -210,5 +210,5 @@ test("kancalar başka bir kasayı gösteriyorsa kur uyarır (--guncelle olmadan 
   kur(o.s);
   const adimlar = kur({ ...o.s, kasa: join(o.kok, "baska-kasa") });
   assert.ok(adimlar.some((a) => a.durum === "elle" && /başka bir kasayı/.test(a.ayrinti ?? "")), JSON.stringify(adimlar.map((a) => a.ne + ":" + a.durum)));
-  assert.match(JSON.stringify(oku(join(o.ev, ".claude", "settings.json")).hooks.SessionStart), /kur-[^"]*\/kasa/);
+  assert.match(JSON.stringify(oku(join(o.ev, ".claude", "settings.json")).hooks.SessionStart), /kur-[^"]*(\/|\\\\)kasa/); // Windows yolunda ayraç ters bölü (JSON'da çift)
 });
