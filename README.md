@@ -118,7 +118,8 @@ beyin/
 ```
 
 `beyinexe.json`: kod reposunu projeye bağlamak için `"repolar": { "repo-klasor-adi": "proje-adi" }`; saat dilimi için
-`"saatDilimi": "Europe/Berlin"` (yoksa sistemin); eşitleme için `"esitleme": true`.
+`"saatDilimi": "Europe/Berlin"` (yoksa sistemin); eşitleme için `"esitleme": true`. Kasanın kendi front matter kuralları
+varsa motorun yazdığı notlar için `"onBilgi": { "yazar": "claude", "oturumTuru": "conversation" }` (varsayılan `beyinexe` / `oturum`).
 
 ## Komutlar
 

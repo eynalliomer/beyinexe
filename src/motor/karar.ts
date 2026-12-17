@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { ayarOku } from "../kasa/ayar.ts";
+import { ayarOku, yazarAdi } from "../kasa/ayar.ts";
 import { gercekYol } from "../kasa/oku.ts";
 import { kisaAd } from "../kasa/oturum-kaydi.ts";
 import type { YazmaBaglami } from "../kasa/yaz.ts";
@@ -47,7 +47,7 @@ export function kararYaz(i: KararIstegi): KararSonucu {
     let ad = kok;
     for (let n = 2; varMi(`${ayar.roller.kararlar}/${ad}.md`); n++) ad = `${kok}-${n}`;
     const dosya = `${ayar.roller.kararlar}/${ad}.md`;
-    kaydet(kayitliYaz(b, { goreli: dosya, islem: "olustur", icerik: kararMetni(karar, neden, gun) }, `beyinexe: karar — ${kisa(karar)}`));
+    kaydet(kayitliYaz(b, { goreli: dosya, islem: "olustur", icerik: kararMetni(karar, neden, gun, yazarAdi(ayar)) }, `beyinexe: karar — ${kisa(karar)}`));
     kaydet(kayitliYaz(b, { goreli: `${ayar.roller.kararlar}/INDEX.md`, islem: "ekle", icerik: `- [[${ad}]] — ${karar}` }, `beyinexe: karar indeksi — ${kisa(karar)}`));
     return { dosya, shalar, golge: i.golge };
   }
@@ -62,7 +62,7 @@ export function kararYaz(i: KararIstegi): KararSonucu {
       `created: ${gun}`,
       `updated: ${gun}`,
       `tags: [karar, ${JSON.stringify(i.proje)}]`,
-      "author: beyinexe",
+      `author: ${yazarAdi(ayar)}`,
       "---",
       "",
       `# ${i.proje} — kararlar`,
@@ -76,7 +76,7 @@ export function kararYaz(i: KararIstegi): KararSonucu {
   return { dosya, shalar, golge: i.golge };
 }
 
-function kararMetni(karar: string, neden: string, gun: string): string {
+function kararMetni(karar: string, neden: string, gun: string, yazar: string): string {
   return [
     "---",
     `title: ${JSON.stringify(karar)}`,
@@ -85,7 +85,7 @@ function kararMetni(karar: string, neden: string, gun: string): string {
     `updated: ${gun}`,
     "status: active",
     "tags: [karar]",
-    "author: beyinexe",
+    `author: ${yazar}`,
     "---",
     "",
     `# ${karar}`,

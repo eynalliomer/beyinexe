@@ -75,3 +75,15 @@ test("gölge kipinde aynı kimlikle ikinci çağrı gölge dosyasını güncelle
   assert.equal(s.golge, true);
   assert.match(readFileSync(s.tamYol, "utf8"), /ikinci/);
 });
+test("onBilgi ayarı: kayıt author ve type alanlarını ayardan alır", (t) => {
+  const b = kur(t);
+  b.ayar = { ...b.ayar, onBilgi: { yazar: "claude", oturumTuru: "conversation" } };
+  const n = notAyristir(readFileSync(oturumKaydiYaz(b, ornek()).tamYol, "utf8"));
+  assert.equal(n.onbilgi.author, "claude");
+  assert.equal(n.onbilgi.type, "conversation");
+});
+test("onBilgi yoksa author beyinexe, type oturum", (t) => {
+  const n = notAyristir(readFileSync(oturumKaydiYaz(kur(t), ornek()).tamYol, "utf8"));
+  assert.equal(n.onbilgi.author, "beyinexe");
+  assert.equal(n.onbilgi.type, "oturum");
+});

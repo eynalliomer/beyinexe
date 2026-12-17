@@ -118,7 +118,8 @@ beyin/
 ```
 
 `beyinexe.json`: map a code repository to a project with `"repolar": { "repo-folder-name": "project-name" }`; time zone with
-`"saatDilimi": "Europe/Berlin"` (defaults to the system's); sync with `"esitleme": true`.
+`"saatDilimi": "Europe/Berlin"` (defaults to the system's); sync with `"esitleme": true`. If your vault has its own
+front matter rules, set them for notes the engine writes with `"onBilgi": { "yazar": "claude", "oturumTuru": "conversation" }` (defaults: `beyinexe` / `oturum`).
 
 ## Commands
 
