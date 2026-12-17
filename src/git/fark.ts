@@ -37,8 +37,11 @@ export function yerelCommitler(dizin: string, baslangicSha: string): string[] | 
   return sonuc;
 }
 
-/** Oturumda bu klasörde yapılan commit'lerin başlıkları (eskiden yeniye); motorun kendi `beyinexe:` commit'leri sayılmaz. */
-export function oturumCommitMesajlari(dizin: string, baslangicSha: string | null): string[] {
+/**
+ * Oturumda bu klasörde yapılan commit'lerin başlıkları (eskiden yeniye). `yoksay` ön ekleriyle başlayanlar
+ * (motorun kendi `beyinexe:` commit'leri, kasanın otomatik eşitleme commit'leri) sayılmaz.
+ */
+export function oturumCommitMesajlari(dizin: string, baslangicSha: string | null, yoksay: string[] = ["beyinexe:"]): string[] {
   if (!baslangicSha) return [];
   const yerel = yerelCommitler(dizin, baslangicSha);
   const shalar = yerel
@@ -48,7 +51,7 @@ export function oturumCommitMesajlari(dizin: string, baslangicSha: string | null
   for (let i = 0; i < shalar.length; i += TOPLU) {
     mesajlar.push(...git(dizin, ["show", "-s", "--format=%s", ...shalar.slice(i, i + TOPLU)]).split("\n"));
   }
-  return mesajlar.filter((m) => m && !m.startsWith("beyinexe:"));
+  return mesajlar.filter((m) => m && !yoksay.some((o) => m.startsWith(o)));
 }
 
 /**

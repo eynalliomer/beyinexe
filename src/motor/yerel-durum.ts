@@ -16,6 +16,17 @@ export interface OturumDurumu {
   istemciOturumu?: string | null; // Claude Code session_id gibi
   hatirlatma?: number; // bu oturumda verilen kapanış hatırlatması sayısı
   yazilanKararlar?: string[]; // bu oturumda karar dosyalarına yazılmış kararlar (tekrar yazılmasın)
+  durdurma?: number; // Stop kancasının "önce kaydı yaz" diye durdurma sayısı (oturum başına en çok 1)
+  kayitFarki?: number; // son oturum kaydı yazılırken değişmiş iş dosyası sayısı (kayıt eskidi mi ölçüsü)
+  eskimeHatirlatma?: number; // "kaydı güncelle" hatırlatması sayısı
+  sonKayit?: SonKayit; // son yazılan kaydın alanları: yeniden kapatmada boş bırakılanlar buradan korunur
+}
+
+export interface SonKayit {
+  yapilan: string;
+  otomatik: boolean; // "yapilan" motorun otomatik özeti miydi
+  takilan: string;
+  kararlar: Array<{ karar: string; neden: string; kapsam: "proje" | "genel" }>;
 }
 
 export class GecersizKimlik extends Error {}

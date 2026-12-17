@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { ayarOku } from "../src/kasa/ayar.ts";
 import { kayitYolu, type OturumKaydi } from "../src/kasa/oturum-kaydi.ts";
 import { GOLGE_DIZINI } from "../src/koruma/golge.ts";
-import { kancaCalistir, kasaBul, HATIRLATMA_ESIGI } from "../src/motor/kanca.ts";
+import { kancaCalistir, kasaBul, HATIRLATMA_ESIGI, DURDURMA_DOSYA_ESIGI, ESKIME_ESIGI } from "../src/motor/kanca.ts";
 import { istemciOturumuylaBul } from "../src/motor/yerel-durum.ts";
 import { oturumuKapat } from "../src/motor/kapanis.ts";
 import { gitKasaKur, g } from "./yardimci/gecici-git.ts";
@@ -159,4 +159,92 @@ test("oturum-sonu: taslak oturumdaki commit mesajlarını yazar, motorun kendi c
   assert.match(icerik, /Commit'ler: Faz A deneme commit\./);
   assert.doesNotMatch(icerik, /oturum kaydı \(claude-code/);
   assert.match(icerik, /Otomatik taslak: .*hafiza\.md/);
+});
+
+// --- dur (Stop): kayıt yokken bir kez durdurur ---
+const dur = (kok: string, ek: Record<string, unknown> = {}, ortam: Record<string, string> = {}) =>
+  kancaCalistir("dur", { session_id: "claude-1", cwd: kok, ...ek }, ortam);
+
+test("dur: kayıt yokken eşik aşılınca bir kez durdurur, ikinci kez durdurmaz", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  ac(k.kok, k.kok);
+  for (let i = 0; i < DURDURMA_DOSYA_ESIGI; i++) writeFileSync(join(k.kok, `yeni-${i}.md`), "x\n");
+  const ilk = JSON.parse(dur(k.kok)!);
+  assert.equal(ilk.decision, "block");
+  const d = istemciOturumuylaBul(k.kok, "claude-1")!;
+  assert.match(ilk.reason, new RegExp(`oturumu_kapat.*${d.kimlik}`));
+  assert.equal(dur(k.kok), null);
+});
+test("dur: stop_hook_active ise durdurmaz (döngü koruması)", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  ac(k.kok, k.kok);
+  for (let i = 0; i < DURDURMA_DOSYA_ESIGI; i++) writeFileSync(join(k.kok, `yeni-${i}.md`), "x\n");
+  assert.equal(dur(k.kok, { stop_hook_active: true }), null);
+});
+test("dur: eşik altında ve commit yokken durdurmaz", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  ac(k.kok, k.kok);
+  for (let i = 0; i < DURDURMA_DOSYA_ESIGI - 1; i++) writeFileSync(join(k.kok, `yeni-${i}.md`), "x\n");
+  assert.equal(dur(k.kok), null);
+});
+test("dur: tek commit yeter; otomatik commit ön ekleri ve motorun kendi commit'leri sayılmaz", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const ayarYolu = join(k.kok, "beyinexe.json");
+  writeFileSync(ayarYolu, JSON.stringify({ ...JSON.parse(readFileSync(ayarYolu, "utf8")), otomatikCommitler: ["Eşitleme:"] }));
+  g(k.kok, "commit", "-q", "-am", "ayar");
+  ac(k.kok, k.kok);
+  writeFileSync(join(k.kok, "hafiza.md"), "bir\n");
+  g(k.kok, "commit", "-q", "-am", "Eşitleme: 2026-01-01 10:00 (1 dosya)");
+  writeFileSync(join(k.kok, "hafiza.md"), "iki\n");
+  g(k.kok, "commit", "-q", "-am", "beyinexe: karar — örnek");
+  assert.equal(dur(k.kok), null);
+  writeFileSync(join(k.kok, "hafiza.md"), "üç\n");
+  g(k.kok, "commit", "-q", "-am", "Gerçek iş");
+  assert.equal(JSON.parse(dur(k.kok)!).decision, "block");
+});
+test("dur: kayıt varsa ve BEYINEXE_KAPALI=1 ise durdurmaz", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  ac(k.kok, k.kok);
+  for (let i = 0; i < DURDURMA_DOSYA_ESIGI; i++) writeFileSync(join(k.kok, `yeni-${i}.md`), "x\n");
+  assert.equal(dur(k.kok, {}, { BEYINEXE_KAPALI: "1" }), null);
+  const d = istemciOturumuylaBul(k.kok, "claude-1")!;
+  oturumuKapat({ kok: k.kok, kimlik: d.kimlik, yapilan: "yeni dosyalar", kararlar: [], takilan: "", siradaki: "x", golge: true });
+  assert.equal(dur(k.kok), null);
+});
+
+test("hatirlat: kayıttan sonra iş sürerse kaydı güncelle hatırlatması; durdurmaz, en çok 2 kez", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  ac(k.kok, k.kok);
+  const gir = { session_id: "claude-1", cwd: k.kok };
+  writeFileSync(join(k.kok, "ilk.md"), "x\n");
+  const d = istemciOturumuylaBul(k.kok, "claude-1")!;
+  oturumuKapat({ kok: k.kok, kimlik: d.kimlik, yapilan: "ilk", kararlar: [], takilan: "", siradaki: "x", golge: true });
+  for (let i = 0; i < ESKIME_ESIGI - 1; i++) writeFileSync(join(k.kok, `sonra-${i}.md`), "x\n");
+  assert.equal(kancaCalistir("hatirlat", gir, {}), null);
+  writeFileSync(join(k.kok, "sonra-son.md"), "x\n");
+  const h = JSON.parse(kancaCalistir("hatirlat", gir, {})!);
+  assert.equal(h.hookSpecificOutput.hookEventName, "UserPromptSubmit");
+  assert.match(h.hookSpecificOutput.additionalContext, /kaydı güncelle/);
+  assert.equal(kancaCalistir("hatirlat", gir, {}), null); // aynı durumda tekrar etmez
+  for (let i = 0; i < ESKIME_ESIGI; i++) writeFileSync(join(k.kok, `daha-${i}.md`), "x\n");
+  assert.ok(kancaCalistir("hatirlat", gir, {}));
+  for (let i = 0; i < ESKIME_ESIGI; i++) writeFileSync(join(k.kok, `cok-${i}.md`), "x\n");
+  assert.equal(kancaCalistir("hatirlat", gir, {}), null); // üst sınır
+});
+test("oturum-sonu: taslakta otomatik commit ön ekleri listelenmez", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const ayarYolu = join(k.kok, "beyinexe.json");
+  writeFileSync(ayarYolu, JSON.stringify({ ...JSON.parse(readFileSync(ayarYolu, "utf8")), otomatikCommitler: ["Eşitleme:"] }));
+  g(k.kok, "commit", "-q", "-am", "ayar");
+  ac(k.kok, k.kok);
+  writeFileSync(join(k.kok, "hafiza.md"), "bir\n");
+  g(k.kok, "commit", "-q", "-am", "Eşitleme: 2026-01-01 10:00 (1 dosya)");
+  writeFileSync(join(k.kok, "hafiza.md"), "iki\n");
+  g(k.kok, "commit", "-q", "-am", "Gerçek iş");
+  kancaCalistir("oturum-sonu", { session_id: "claude-1", cwd: k.kok }, { BEYINEXE_GOLGE: "1" });
+  const d = istemciOturumuylaBul(k.kok, "claude-1")!;
+  const yol = kayitYolu(ayarOku(k.kok).ayar, { kimlik: d.kimlik, baslangic: new Date(d.baslangic), makine: d.makine } as OturumKaydi);
+  const icerik = readFileSync(join(k.kok, GOLGE_DIZINI, yol), "utf8");
+  assert.match(icerik, /Commit'ler: Gerçek iş\./);
+  assert.doesNotMatch(icerik, /Eşitleme:/);
 });

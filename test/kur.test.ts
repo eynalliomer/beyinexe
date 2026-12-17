@@ -57,11 +57,14 @@ test("Claude Code ve Codex kancaları eklenir; mevcut ayarlar korunur, yedek al�
   assert.match(JSON.stringify(d.hooks.SessionStart), /kanca oturum-basi --istemci claude-code --kasa/);
   assert.match(JSON.stringify(d.hooks.UserPromptSubmit), /kanca hatirlat/);
   assert.match(JSON.stringify(d.hooks.SessionEnd), /kanca oturum-sonu/);
+  assert.equal(d.hooks.Stop.length, 2);
+  assert.match(JSON.stringify(d.hooks.Stop[1]), /kanca dur --istemci claude-code/);
   assert.ok(existsSync(ayar + ".beyinexe-yedek"));
   const cx = oku(join(o.ev, ".codex", "hooks.json"));
   assert.equal(cx.hooks.SessionStart[0].matcher, "startup|resume");
   assert.match(JSON.stringify(cx.hooks), /--istemci codex/);
   assert.equal(cx.hooks.SessionEnd[0].hooks[0].timeout, 3);
+  assert.match(JSON.stringify(cx.hooks.Stop), /kanca dur --istemci codex/);
 });
 test("ikinci kurulum hiçbir şeyi çoğaltmaz", (t) => {
   const o = ortam(t);
@@ -70,6 +73,24 @@ test("ikinci kurulum hiçbir şeyi çoğaltmaz", (t) => {
   const d = oku(join(o.ev, ".claude", "settings.json"));
   assert.equal(d.hooks.SessionStart.length, 1);
   assert.equal(oku(join(o.ev, ".codex", "hooks.json")).hooks.SessionStart.length, 1);
+});
+test("0.1.0'dan güncelleme: yeniden kurulum eksik Stop kancasını ekler, diğerlerini çoğaltmaz", (t) => {
+  const o = ortam(t);
+  kur(o.s);
+  for (const yol of [join(o.ev, ".claude", "settings.json"), join(o.ev, ".codex", "hooks.json")]) {
+    const d = oku(yol);
+    delete d.hooks.Stop; // 0.1.0 kurulumunda Stop kancası yoktu
+    writeFileSync(yol, JSON.stringify(d));
+  }
+  kur(o.s);
+  for (const yol of [join(o.ev, ".claude", "settings.json"), join(o.ev, ".codex", "hooks.json")]) {
+    const d = oku(yol);
+    assert.equal(d.hooks.Stop.length, 1, yol);
+    assert.match(JSON.stringify(d.hooks.Stop), /kanca dur/);
+    assert.equal(d.hooks.SessionStart.length, 1, yol);
+    assert.equal(d.hooks.UserPromptSubmit.length, 1, yol);
+    assert.equal(d.hooks.SessionEnd.length, 1, yol);
+  }
 });
 test("Cursor: mcp.json'a eklenir, diğer sunucular korunur", (t) => {
   const o = ortam(t);

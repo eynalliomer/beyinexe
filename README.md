@@ -24,8 +24,10 @@ kasan (Markdown + git) ◄── beyinexe: kayıt + karar (her biri ayrı commit
 ```
 
 - **MCP sunucusu** üç araç sunar: `baglam_getir`, `oturumu_kapat`, `karar_yaz`.
-- **Kancalar** (Claude Code, Codex) oturum başında paketi kendiliğinden verir, çok dosya değişip kayıt yoksa hatırlatır,
-  kayıt yazılmadan kapanan oturum için değişen dosyaları listeleyen bir taslak bırakır.
+- **Kancalar** (Claude Code, Codex) oturum başında paketi kendiliğinden verir. Kayıt yokken 3 dosya değiştiyse ya da bir
+  commit atıldıysa asistanı oturum başına **bir kez** durdurup kaydı yazdırır; kayıttan sonra iş sürerse durdurmadan
+  "kaydı güncelle" diye hatırlatır. Yine de kayıtsız kapanan oturum için commit'leri ve değişen dosyaları listeleyen
+  bir taslak bırakır.
 - Proje, çalıştığın klasörden bulunur: kasadaki proje klasörü ya da ayarda eşlediğin bir kod reposu.
 
 ## Güvenlik kuralları (kodda zorunlu)
@@ -120,6 +122,14 @@ beyin/
 `beyinexe.json`: kod reposunu projeye bağlamak için `"repolar": { "repo-klasor-adi": "proje-adi" }`; saat dilimi için
 `"saatDilimi": "Europe/Berlin"` (yoksa sistemin); eşitleme için `"esitleme": true`. Kasanın kendi front matter kuralları
 varsa motorun yazdığı notlar için `"onBilgi": { "yazar": "claude", "oturumTuru": "conversation" }` (varsayılan `beyinexe` / `oturum`).
+Kasanı kendi betiğinle otomatik commit'liyorsan bu commit'lerin başlık ön eklerini `"otomatikCommitler": ["yedek:"]` ile
+bildir: iş commit'i sayılmazlar, taslaklarda listelenmezler.
+
+Asistanı betikle, etkileşimsiz çalıştırdığın görevlerde ortama `BEYINEXE_KAPALI=1` ver: kancalar sessiz kalır (paket,
+durdurma ve taslak yok).
+
+**Güncelleme:** `git pull` + `npm ci`, sonra kurulumu yeniden çalıştır (`node bin/beyinexe.ts kur --kasa <kasan>`); eksik
+kancaları (0.2.0'da gelen `Stop` kancası gibi) ekler, var olanları çoğaltmaz. Codex'te `/hooks` ile yeniden onay gerekir.
 
 ## Komutlar
 
@@ -139,7 +149,8 @@ Normalde bunları asistan MCP araçlarıyla yapar; elle gerekirse:
 - **Kapatmak:** `beyinexe kapat --kimlik 23f286ba1c1b --girdi kayit.json` (ya da `--girdi -` ile stdin). JSON:
   `{"yapilan": "…", "kararlar": [{"karar": "…", "neden": "…", "kapsam": "proje"}], "takilan": "…", "siradaki": "…"}`.
   Kararlar oturum kaydına ve ayrıca karar dosyalarına yazılır (proje kararı `projeler/<ad>/process/kararlar.md`,
-  genel karar `kararlar/`). Aynı kimlikle tekrar çağırırsan aynı kayıt güncellenir.
+  genel karar `kararlar/`). Yalnız `siradaki` zorunludur: `yapilan` boşsa commit'lerden ve değişen dosyalardan
+  özetlenir. Aynı kimlikle tekrar çağırırsan aynı kayıt güncellenir; boş bıraktığın alanlar korunur, kararlar birikir.
 - **Tek karar:** `beyinexe karar --karar "…" --neden "…" --kapsam proje|genel [--proje <ad>]`.
 
 ## Kaldırma

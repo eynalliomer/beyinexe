@@ -15,6 +15,7 @@ export interface Ayar {
   saatDilimi?: string; // IANA adı (ör. "Europe/Berlin"); yoksa sistemin saat dilimi
   esitleme?: boolean; // true: oturum başında uzaktan çek, sonunda gönder (origin gerekir)
   onBilgi?: OnBilgi; // motorun yazdığı notların front matter'ı (kasanın kendi kurallarına uymak için)
+  otomatikCommitler?: string[]; // otomatik yedek/eşitleme commit'lerinin başlık ön ekleri (ör. "Eşitleme:"); iş commit'i sayılmaz
 }
 
 export interface OnBilgi {
@@ -27,6 +28,8 @@ const ON_BILGI_DEGERI = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/;
 
 export const yazarAdi = (a: Ayar): string => a.onBilgi?.yazar ?? "beyinexe";
 export const oturumTuru = (a: Ayar): string => a.onBilgi?.oturumTuru ?? "oturum";
+/** İş sayılmayan commit başlığı ön ekleri: motorun kendi commit'leri + kasanın otomatik commit'leri. */
+export const otomatikOnEkler = (a: Ayar): string[] => ["beyinexe:", ...(a.otomatikCommitler ?? [])];
 
 export interface AyarSonucu {
   ayar: Ayar;
@@ -66,6 +69,12 @@ export function ayarOku(kasaKoku: string): AyarSonucu {
       if (d !== undefined && (typeof d !== "string" || !ON_BILGI_DEGERI.test(d))) {
         throw new AyarHatasi(`ayar: onBilgi.${alan} harf/rakamla başlayan, boşluksuz kısa bir değer olmalı (ör. "claude")`);
       }
+    }
+  }
+  if (a.otomatikCommitler !== undefined) {
+    const l = a.otomatikCommitler as unknown;
+    if (!Array.isArray(l) || !l.every((o) => typeof o === "string" && o.trim().length > 0)) {
+      throw new AyarHatasi('ayar: otomatikCommitler boş olmayan metinlerden oluşan bir liste olmalı (ör. ["Eşitleme:"])');
     }
   }
   if (a.saatDilimi !== undefined) {
