@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { kararYaz, KararHatasi } from "../src/motor/karar.ts";
 import { GOLGE_DIZINI } from "../src/koruma/golge.ts";
@@ -44,4 +44,14 @@ test("gölgede commit yok, gerçek dosya oluşmaz", (t) => {
   assert.deepEqual(s.shalar, []);
   assert.equal(existsSync(join(k.kok, s.dosya)), false);
   assert.ok(existsSync(join(k.kok, GOLGE_DIZINI, s.dosya)));
+});
+test("onBilgi.yazar genel ve proje kararlarının author alanına yazılır", (t) => {
+  const k = gitKasaKur(); t.after(k.temizle);
+  const yol = join(k.kok, "beyinexe.json");
+  writeFileSync(yol, JSON.stringify({ ...JSON.parse(readFileSync(yol, "utf8")), onBilgi: { yazar: "claude" } }));
+  g(k.kok, "commit", "-q", "-am", "yazar claude");
+  const a = kararYaz({ kok: k.kok, karar: "Genel", neden: "n", kapsam: "genel", proje: null, golge: false, simdi });
+  const b = kararYaz({ kok: k.kok, karar: "Proje", neden: "n", kapsam: "proje", proje: "ornek", golge: false, simdi });
+  assert.match(readFileSync(join(k.kok, a.dosya), "utf8"), /\nauthor: claude\n/);
+  assert.match(readFileSync(join(k.kok, b.dosya), "utf8"), /\nauthor: claude\n/);
 });

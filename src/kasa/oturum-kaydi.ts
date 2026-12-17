@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import type { Ayar } from "./ayar.ts";
+import { oturumTuru, yazarAdi, type Ayar } from "./ayar.ts";
 import { gercekYol } from "./oku.ts";
 import { yaz, type YazmaBaglami, type YazmaIstegi, type YazmaSonucu } from "./yaz.ts";
 import { golgeYolu } from "../koruma/golge.ts";
@@ -49,8 +49,9 @@ export function kayitYolu(ayar: Ayar, k: OturumKaydi): string {
 const y = (v: string | null) => (v === null ? "" : JSON.stringify(v));
 const bosIse = (s: string) => (s.trim() ? s.trim() : "—");
 
-export function kayitMetni(k: OturumKaydi, guncelleme: Date = new Date(), saatDilimi?: string): string {
+export function kayitMetni(k: OturumKaydi, guncelleme: Date = new Date(), saatDilimi?: string, onBilgi?: Ayar["onBilgi"]): string {
   const z = zaman(k.baslangic, saatDilimi);
+  const ayarli = { onBilgi } as Ayar;
   const etiketler = ["oturum", ...(k.proje ? [k.proje] : [])];
   const kararlar = k.kararlar.length
     ? k.kararlar.map((c) => `- **${c.karar}** (${c.kapsam}): ${c.neden}`).join("\n")
@@ -58,11 +59,11 @@ export function kayitMetni(k: OturumKaydi, guncelleme: Date = new Date(), saatDi
   return [
     "---",
     `title: ${y(`Oturum — ${k.proje ?? "genel"} — ${z.gun} ${z.saat.slice(0, 2)}:${z.saat.slice(2)}`)}`,
-    "type: oturum",
+    `type: ${oturumTuru(ayarli)}`,
     `created: ${z.gun}`,
     `updated: ${zaman(guncelleme, saatDilimi).gun}`,
     `tags: [${etiketler.map((e) => JSON.stringify(e)).join(", ")}]`,
-    "author: beyinexe",
+    `author: ${yazarAdi(ayarli)}`,
     `oturum: ${y(k.kimlik)}`,
     `istemci: ${y(k.istemci)}`,
     `makine: ${y(k.makine)}`,
@@ -83,7 +84,7 @@ export function kayitMetni(k: OturumKaydi, guncelleme: Date = new Date(), saatDi
 export function oturumKaydiIstegi(b: YazmaBaglami, k: OturumKaydi): YazmaIstegi {
   const goreli = kayitYolu(b.ayar, k);
   const varMi = gercekYol(b.kok, goreli) !== null || (b.golge && existsSync(golgeYolu(b.kok, goreli)));
-  return { goreli, islem: varMi ? "degistir" : "olustur", icerik: kayitMetni(k, new Date(), b.ayar.saatDilimi) };
+  return { goreli, islem: varMi ? "degistir" : "olustur", icerik: kayitMetni(k, new Date(), b.ayar.saatDilimi, b.ayar.onBilgi) };
 }
 
 /** Oturum kaydını yazar; aynı kimlikle tekrar çağrılırsa aynı dosyanın tamamını günceller. */

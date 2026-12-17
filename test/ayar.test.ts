@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { ayarOku, AyarHatasi, AYAR_YOLU } from "../src/kasa/ayar.ts";
+import { ayarOku, AyarHatasi, AYAR_YOLU, yazarAdi, oturumTuru } from "../src/kasa/ayar.ts";
 import { sahteKasaKur, ORNEK_AYAR } from "./yardimci/sahte-kasa.ts";
 
 test("geçerli ayar okunur, yazılabilir", (t) => {
@@ -36,4 +36,19 @@ test("ayar dosyası yoksa anlaşılır hata", (t) => {
 test("geçersiz saat dilimi reddedilir", (t) => {
   const k = sahteKasaKur({ ...ORNEK_AYAR, saatDilimi: "Mars/Olympus" }); t.after(k.temizle);
   assert.throws(() => ayarOku(k.kok), /saatDilimi geçersiz/);
+});
+test("onBilgi: yazar ve oturum türü okunur; yoksa varsayılanlar", (t) => {
+  const k = sahteKasaKur({ ...ORNEK_AYAR, onBilgi: { yazar: "claude", oturumTuru: "conversation" } }); t.after(k.temizle);
+  const { ayar } = ayarOku(k.kok);
+  assert.equal(yazarAdi(ayar), "claude");
+  assert.equal(oturumTuru(ayar), "conversation");
+  const v = sahteKasaKur(); t.after(v.temizle);
+  assert.equal(yazarAdi(ayarOku(v.kok).ayar), "beyinexe");
+  assert.equal(oturumTuru(ayarOku(v.kok).ayar), "oturum");
+});
+test("onBilgi: YAML'ı bozabilecek ya da boş değer reddedilir", (t) => {
+  for (const onBilgi of [{ yazar: "a: b" }, { yazar: "" }, { oturumTuru: "x\ny" }, { yazar: 5 }, "claude", ["claude"]]) {
+    const k = sahteKasaKur({ ...ORNEK_AYAR, onBilgi }); t.after(k.temizle);
+    assert.throws(() => ayarOku(k.kok), AyarHatasi, JSON.stringify(onBilgi));
+  }
 });
